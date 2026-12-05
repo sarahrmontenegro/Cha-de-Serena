@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel · Chá de Bênçãos da Serena</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+body{margin:0;padding:20px;font:17px/1.4 Georgia,serif;background:#fde7ea;color:#6f3447}
+main{max-width:900px;margin:auto;background:#fbf3f1;padding:22px;border-radius:8px}
+h1{font-weight:400;color:#b5566f;margin:0 0 12px}
+input,button{font:inherit;padding:.5em .8em;border-radius:8px;border:1.5px solid #efc7d0}
+button{background:#b5566f;color:#fff;border:0;cursor:pointer}
+.sec{background:#fff;color:#b5566f;border:1.5px solid #b5566f}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.cards div{background:#fde7ea;border-radius:8px;padding:8px 14px}
+.tab{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #efc7d0;vertical-align:top}
+#msg{color:#a3263f;min-height:1.4em}
+</style></head><body><main>
+<h1>Painel do chá</h1>
+<form id="f"><input id="em" type="email" placeholder="E-mail" autocomplete="username" required>
+<input id="pw" type="password" placeholder="Senha" autocomplete="current-password" required>
+<button>Entrar</button></form>
+<p id="msg" role="alert"></p>
+<section id="painel" hidden>
+<button class="sec" id="sair" type="button">Sair</button>
+<button class="sec" id="csv" type="button">Baixar planilha (CSV)</button>
+<div class="cards" id="cards"></div>
+<div class="tab"><table><thead><tr><th>Nome</th><th>Parceiro</th><th>Fralda</th><th>Mimos</th><th>Data</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+<script>
+var sb=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY),$=function(i){return document.getElementById(i)},rows=[],CAP={P:7,M:15,G:15};
+function el(t,x,p){var e=document.createElement(t);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
+function mostra(){
+  var tb=$('tb');tb.textContent='';$('cards').textContent='';
+  Object.keys(CAP).forEach(function(t){var n=rows.filter(function(r){return r.tam===t}).length;el('div','Fralda '+t+': '+n+' de '+CAP[t],$('cards'))});
+  el('div','Pessoas: '+rows.reduce(function(s,r){return s+(r.casal?2:1)},0),$('cards'));
+  var m={};rows.forEach(function(r){(r.mimos||[]).forEach(function(k){m[k]=(m[k]||0)+1})});
+  Object.keys(m).sort().forEach(function(k){el('div',k+': '+m[k],$('cards'))});
+  rows.forEach(function(r){
+    var tr=el('tr',null,tb);el('td',r.nome,tr);el('td',r.parceiro||'',tr);el('td',r.tam,tr);
+    el('td',(r.mimos||[]).join('; '),tr);el('td',new Date(r.criado_em).toLocaleString('pt-BR'),tr);
+    var b=el('button','Apagar',el('td',null,tr));b.className='sec';
+    b.onclick=function(){if(confirm('Apagar a reserva de '+r.nome+'?'))sb.from('reservas').delete().eq('id',r.id).then(carrega)};
+  });
+}
+function carrega(){sb.from('reservas').select('*').order('criado_em').then(function(x){
+  if(x.error){$('msg').textContent='Não foi possível carregar as reservas.';return}
+  rows=x.data;$('f').hidden=true;$('painel').hidden=false;mostra()})}
+$('f').onsubmit=function(e){e.preventDefault();$('msg').textContent='';
+  sb.auth.signInWithPassword({email:$('em').value,password:$('pw').value}).then(function(x){
+    if(x.error)$('msg').textContent='E-mail ou senha incorretos.';else carrega()})};
+$('sair').onclick=function(){sb.auth.signOut().then(function(){location.reload()})};
+$('csv').onclick=function(){
+  var q=function(s){return '"'+String(s==null?'':s).replace(/"/g,'""')+'"'};
+  var t='Nome,Parceiro,Fralda,Mimos,Data\n'+rows.map(function(r){return [r.nome,r.parceiro,r.tam,(r.mimos||[]).join('; '),r.criado_em].map(q).join(',')}).join('\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='reservas-serena.csv';a.click()};
+sb.auth.getSession().then(function(x){if(x.data.session)carrega()});
+</script></main></body></html>
