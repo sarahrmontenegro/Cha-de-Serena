@@ -30,7 +30,7 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #efc7d0;vertical-a
 <div class="tab"><table><thead><tr><th>Nome</th><th>Parceiro</th><th>Fralda</th><th>Mimos</th><th>Data</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
 </section>
 <script>
-var sb=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY),$=function(i){return document.getElementById(i)},rows=[],CAP={P:7,M:15,G:15};
+var sb=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY),$=function(i){return document.getElementById(i)},rows=[],CAP={P:8,M:20,G:20};
 function el(t,x,p){var e=document.createElement(t);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
 function mostra(){
   var tb=$('tb');tb.textContent='';$('cards').textContent='';
